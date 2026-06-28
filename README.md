@@ -1,5 +1,7 @@
 # Daymark — Fasting & Habit Tracker
 
+[![CI](https://github.com/johnsonjr/fasting-habit-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/johnsonjr/fasting-habit-tracker/actions/workflows/ci.yml)
+
 A private, local-first React app for tracking fasting windows, daily habits, weight, mood, notes, and consistency. All health data stays in the browser unless you explicitly export it.
 
 ## Features
@@ -30,6 +32,10 @@ npm run lint      # run oxlint
 npm run build     # create the production bundle in dist/
 npm run preview   # preview the production bundle
 ```
+
+## Continuous integration
+
+GitHub Actions runs `npm ci`, tests, lint, and the production build for every pull request and push to `main`. It can also be started manually from the Actions tab. Concurrent runs for the same branch are cancelled so only the latest commit is verified.
 
 ## Architecture and data
 
