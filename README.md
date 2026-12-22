@@ -2,90 +2,72 @@
 
 [![CI](https://github.com/johnsonjr/fasting-habit-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/johnsonjr/fasting-habit-tracker/actions/workflows/ci.yml)
 
-A private, local-first React app for tracking fasting windows, daily habits, weight, mood, notes, and consistency. All health data stays in the browser unless you explicitly export it.
+**[Live demo](https://johnsonjr.github.io/fasting-habit-tracker/)**
+
+A private tracker for fasting windows, daily habits, weight, mood and notes. There is no account, backend or telemetry: your data stays in your browser.
+
+![Daymark dashboard with sample data](docs/screenshot.png)
+
+## Why
+
+Fasting, habits and how you feel usually live in separate apps, several of which want an account for data this personal. Daymark keeps them in one place on your device.
 
 ## Features
 
-- Recurring fasting window with a refresh-safe start/stop timer
-- Automatic fasting-habit completion after reaching the target duration
-- Five useful default habits plus add, edit, archive, and restore controls
-- One editable check-in per date with weight, mood, and notes
-- Daily check-in streak, rolling seven-day completion, fasting summary, and weight trend
-- Versioned `localStorage` persistence and complete JSON export
-- Responsive, keyboard-accessible interface with hand-written CSS
+- Fasting timer that survives refreshes and crosses midnight, and ticks off the fasting habit when you reach the target
+- Daily habits you can add, rename, archive and restore
+- One editable check-in per date with weight, mood and notes
+- Check-in streak, seven-day completion, fasting summary and weight trend
+- JSON export of everything
+- Recovery copy if stored data can't be read
+
+## Engineering notes
+
+| Decision | Reason | Trade-off |
+| --- | --- | --- |
+| `localStorage`, one versioned document | No server holds health data | No sync; clearing site data deletes it |
+| Unreadable data is copied aside before anything is saved | A bad load must never destroy history | Individual malformed records are still dropped |
+| Local `YYYY-MM-DD` keys for days, ISO timestamps for timers | "Today" matches the user's calendar | Timezone travel can shift day boundaries |
+| Date, streak and storage logic kept out of React | Testable without rendering | |
+| Hand-written CSS with a small reset | Few styles, no build-time CSS dependency | No utility classes |
+
+**Stack:** React 19, strict TypeScript, Vite, Vitest with Testing Library, Playwright with axe, GitHub Actions.
+
+**Quality:** every pull request is type-checked, unit tested, linted and built. End-to-end tests run against the production build on desktop, phone and touch-tablet profiles, including accessibility checks for serious violations.
 
 ## Run locally
 
-Requires a current Node.js LTS release and npm.
+Needs Node.js 22 or later.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. Other commands:
-
 ```bash
-npm test          # run Vitest and React Testing Library tests
-npm run test:watch
-npm run lint      # run oxlint
-npm run build     # create the production bundle in dist/
-npm run preview   # preview the production bundle
+npm test           # unit and component tests
+npm run typecheck
+npm run lint
+npm run build
+npx playwright install chromium   # once
+npm run test:e2e
 ```
 
-## Continuous integration
+## Behaviour details
 
-GitHub Actions runs `npm ci`, tests, lint, and the production build for every pull request and push to `main`. It can also be started manually from the Actions tab. Concurrent runs for the same branch are cancelled so only the latest commit is verified.
-
-## Architecture and data
-
-The UI is split into `HabitList`, `FastingTimer`, `DailyCheckin`, and `Dashboard`. Pure date, streak, fasting-duration, and storage behavior lives under `src/utils`, where it can be tested without rendering React.
-
-The app stores a single versioned document at `fasting-habit-tracker:v1`. It contains settings, habits, dated completion IDs, fasting sessions, the active fast timestamp, and dated check-ins. Dates use local `YYYY-MM-DD` keys; timer events use ISO timestamps.
-
-- If stored data cannot be parsed or has an unknown version, it is copied to a backup key and offered for download before anything new is saved. If the copy fails, nothing is written.
-- The check-in streak includes today when a check-in exists. An unfinished current day does not break yesterday's streak.
+- The check-in streak includes today once you check in. An unfinished day does not break yesterday's streak.
 - Weekly completion counts only dates on which each habit was active.
-- A fasting window whose end is earlier than its start crosses midnight. For example, 8 PM–12 PM is a 16-hour target.
-- Ending a successful fast checks the fasting habit on the local end date.
-- Changing lb/kg changes labels only; existing values are not converted.
+- A window that ends earlier than it starts crosses midnight: 8 PM to 12 PM is a 16-hour target.
+- Switching lb/kg changes labels only; values are not converted.
 
 ## Privacy and limitations
 
-Weight, mood, notes, and fasting history can be sensitive. The app sends no telemetry and has no backend, but anyone with access to the browser profile can inspect its storage. Clearing site data deletes the records; export JSON regularly if the history matters. Exported files are unencrypted.
+Anyone with access to your browser profile can read the stored data, and exports are unencrypted. This is a personal tracking tool, not medical software.
 
-This is a personal tracking tool, not medical software. Device clock changes and timezone travel can affect daily boundaries. V1 does not include accounts, sync, JSON import, reminders, BP values, or medical interpretation.
+## Roadmap
 
-## Deployment
+See [docs/ROADMAP.md](docs/ROADMAP.md) and the [open issues](https://github.com/johnsonjr/fasting-habit-tracker/issues).
 
-Build settings for Vercel are the Vite defaults:
+## License
 
-- Build command: `npm run build`
-- Output directory: `dist`
-
-Deploy from the CLI with `npx vercel --prod`, or import the GitHub repository in Vercel.
-
-To publish a new GitHub repository after authenticating `gh`:
-
-```bash
-git init -b main
-git add .
-git commit -m "Build fasting and habit tracker MVP"
-gh repo create fasting-habit-tracker --public --source=. --remote=origin --push
-```
-
-## Suggested Codex workflow
-
-1. Ask Codex for one bounded change and require a short plan first.
-2. Review the diff, especially storage migrations and date calculations.
-3. Run the tests and reproduce UI changes at mobile and desktop widths.
-4. Report failures with the exact action, expected result, actual result, and console output.
-5. Ask for risks and a README update before accepting the change.
-
-## Next steps
-
-- Capture the running dashboard to `docs/daymark-dashboard.png` and add it near the top of this README.
-- Add JSON import with schema validation and a preview before overwrite.
-- Add Supabase authentication and opt-in synchronization.
-- Track blood-pressure readings, configurable schedules, and reminders.
-- Add richer date-range reports after enough history exists to make them useful.
+[MIT](LICENSE)
