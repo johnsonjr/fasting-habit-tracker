@@ -9,7 +9,7 @@ export function useToday() {
     const refresh = () => setToday(toDateKey())
     const now = new Date()
     const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
-    const timer = window.setTimeout(refresh, midnight - now + 1000)
+    const timer = window.setTimeout(refresh, midnight.getTime() - now.getTime() + 1000)
     document.addEventListener('visibilitychange', refresh)
     window.addEventListener('focus', refresh)
     return () => {

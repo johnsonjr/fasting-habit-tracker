@@ -1,3 +1,4 @@
+import type { AppState, FastingSession } from './types'
 import { useEffect, useMemo, useState } from 'react'
 import DailyCheckin from './components/DailyCheckin'
 import Dashboard from './components/Dashboard'
@@ -25,11 +26,11 @@ export default function App() {
     if (canSave) setStorageError(!saveState(state))
   }, [state, canSave])
 
-  function update(updater) {
-    setState((current) => typeof updater === 'function' ? updater(current) : updater)
+  function update(updater: (current: AppState) => AppState) {
+    setState(updater)
   }
 
-  function toggleHabit(id, date = today) {
+  function toggleHabit(id: string, date = today) {
     update((current) => {
       const ids = new Set(current.completions[date] || [])
       if (ids.has(id)) ids.delete(id)
@@ -45,7 +46,7 @@ export default function App() {
       // Compare actual timestamps so overnight fasts and page refreshes remain accurate.
       const { targetMinutes, completed } = getFastResult(current.activeFast.startAt, end, current.fastingPlan)
       const endDate = toDateKey(end)
-      const session = { id: makeId(), startAt: current.activeFast.startAt, endAt: end.toISOString(), endDate, targetMinutes, completed }
+      const session: FastingSession = { id: makeId(), startAt: current.activeFast.startAt, endAt: end.toISOString(), endDate, targetMinutes, completed }
       let completions = current.completions
       if (completed) {
         const fastingHabit = current.habits.find((habit) => habit.isFasting && !habit.archivedAt)
@@ -55,7 +56,7 @@ export default function App() {
     })
   }
 
-  function download(contents, filename) {
+  function download(contents: string, filename: string) {
     const blob = new Blob([contents], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -81,7 +82,7 @@ export default function App() {
             <p>{recovery.backedUp
               ? 'Your saved data could not be read. A copy was kept in this browser.'
               : 'Your saved data could not be read or backed up. Nothing will be saved, so the original stays untouched.'}</p>
-            {recovery.raw !== null && <button className="button secondary compact" onClick={() => download(recovery.raw, `daymark-recovered-${today}.json`)}>Download saved copy</button>}
+            {recovery.raw !== null && <button className="button secondary compact" onClick={() => download(recovery.raw!, `daymark-recovered-${today}.json`)}>Download saved copy</button>}
             {recovery.backedUp && <button className="text-button" onClick={() => { dismissRecovery(); setRecovery(null) }}>Dismiss</button>}
           </div>
         )}

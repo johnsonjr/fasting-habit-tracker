@@ -1,4 +1,4 @@
-export function toDateKey(value = new Date()) {
+export function toDateKey(value: Date | string | number = new Date()): string {
   const date = value instanceof Date ? value : new Date(value)
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -6,18 +6,18 @@ export function toDateKey(value = new Date()) {
   return `${year}-${month}-${day}`
 }
 
-export function addDays(dateKey, amount) {
-  const [year, month, day] = dateKey.split('-').map(Number)
+export function addDays(dateKey: string, amount: number): string {
+  const [year = 0, month = 1, day = 1] = dateKey.split('-').map(Number)
   const date = new Date(year, month - 1, day)
   date.setDate(date.getDate() + amount)
   return toDateKey(date)
 }
 
-export function lastDateKeys(count, end = toDateKey()) {
+export function lastDateKeys(count: number, end = toDateKey()): string[] {
   return Array.from({ length: count }, (_, index) => addDays(end, index - count + 1))
 }
 
-export function formatDate(dateKey, options = { month: 'short', day: 'numeric' }) {
-  const [year, month, day] = dateKey.split('-').map(Number)
+export function formatDate(dateKey: string, options: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }): string {
+  const [year = 0, month = 1, day = 1] = dateKey.split('-').map(Number)
   return new Intl.DateTimeFormat(undefined, options).format(new Date(year, month - 1, day))
 }
