@@ -4,20 +4,26 @@ import Dashboard from './components/Dashboard'
 import FastingTimer from './components/FastingTimer'
 import HabitList from './components/HabitList'
 import { toDateKey } from './utils/dates'
-import { exportState, loadState, saveState } from './utils/storage'
+import { dismissRecovery, exportState, readState, saveState } from './utils/storage'
 import { getFastResult } from './utils/streaks'
+import { useToday } from './utils/useToday'
 
 function makeId() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`
 }
 
 export default function App() {
-  const [state, setState] = useState(loadState)
+  const [loaded] = useState(() => readState())
+  const [state, setState] = useState(loaded.state)
+  const [recovery, setRecovery] = useState(loaded.recovery)
+  const canSave = !loaded.recovery || loaded.recovery.backedUp
   const [storageError, setStorageError] = useState(false)
-  const today = toDateKey()
+  const today = useToday()
   const completedIds = useMemo(() => new Set(state.completions[today] || []), [state.completions, today])
 
-  useEffect(() => setStorageError(!saveState(state)), [state])
+  useEffect(() => {
+    if (canSave) setStorageError(!saveState(state))
+  }, [state, canSave])
 
   function update(updater) {
     setState((current) => typeof updater === 'function' ? updater(current) : updater)
@@ -49,14 +55,18 @@ export default function App() {
     })
   }
 
-  function downloadExport() {
-    const blob = new Blob([exportState(state)], { type: 'application/json' })
+  function download(contents, filename) {
+    const blob = new Blob([contents], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `fasting-habit-tracker-${today}.json`
+    link.download = filename
     link.click()
     URL.revokeObjectURL(url)
+  }
+
+  function downloadExport() {
+    download(exportState(state), `fasting-habit-tracker-${today}.json`)
   }
 
   return (
@@ -66,6 +76,15 @@ export default function App() {
         <button className="button secondary compact" onClick={downloadExport}>Export JSON</button>
       </header>
       <main id="top">
+        {recovery && (
+          <div className="error-banner" role="alert">
+            <p>{recovery.backedUp
+              ? 'Your saved data could not be read. A copy was kept in this browser.'
+              : 'Your saved data could not be read or backed up. Nothing will be saved, so the original stays untouched.'}</p>
+            {recovery.raw !== null && <button className="button secondary compact" onClick={() => download(recovery.raw, `daymark-recovered-${today}.json`)}>Download saved copy</button>}
+            {recovery.backedUp && <button className="text-button" onClick={() => { dismissRecovery(); setRecovery(null) }}>Dismiss</button>}
+          </div>
+        )}
         {storageError && <div className="error-banner" role="alert">Changes could not be saved. Your browser storage may be full or unavailable.</div>}
         <div className="hero"><p className="eyebrow">Small choices, clear progress</p><h1>Build a healthier rhythm.</h1><p>Track the habits that matter without turning your day into a spreadsheet.</p></div>
         <Dashboard state={state} today={today} />
@@ -90,6 +109,7 @@ export default function App() {
             />
           </div>
           <DailyCheckin
+            today={today}
             checkins={state.checkins}
             unit={state.settings.weightUnit}
             onUnitChange={(weightUnit) => update((current) => ({ ...current, settings: { ...current.settings, weightUnit } }))}

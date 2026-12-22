@@ -14,11 +14,12 @@ export default function FastingTimer({ plan, activeFast, sessions, onPlanChange,
 
   useEffect(() => {
     if (!activeFast) return undefined
+    setNow(Date.now())
     const timer = window.setInterval(() => setNow(Date.now()), 30000)
     return () => window.clearInterval(timer)
   }, [activeFast])
 
-  const elapsed = activeFast ? now - new Date(activeFast.startAt).getTime() : 0
+  const elapsed = activeFast ? Math.max(0, now - new Date(activeFast.startAt).getTime()) : 0
   const progress = Math.min(100, Math.round(elapsed / (targetMinutes * 600)))
   const lastSession = sessions.at(-1)
 

@@ -3,6 +3,8 @@ import { toDateKey } from './dates'
 
 export const STORAGE_KEY = 'fasting-habit-tracker:v1'
 export const SCHEMA_VERSION = 1
+export const BACKUP_KEY = `${STORAGE_KEY}:backup`
+const ACK_KEY = `${BACKUP_KEY}:dismissed`
 
 export function createInitialState(today = toDateKey()) {
   return {
@@ -65,12 +67,57 @@ export function normalizeState(value, today = toDateKey()) {
   }
 }
 
-export function loadState(storage = window.localStorage) {
+// Copies unreadable data aside without ever replacing an earlier, different backup.
+function backUp(raw, storage) {
   try {
-    const raw = storage.getItem(STORAGE_KEY)
-    return raw ? normalizeState(JSON.parse(raw)) : createInitialState()
+    const existing = storage.getItem(BACKUP_KEY)
+    if (existing === raw) return true
+    const key = existing === null ? BACKUP_KEY : `${BACKUP_KEY}:${Date.now()}`
+    storage.setItem(key, raw)
+    storage.setItem(BACKUP_KEY + ':latest', key)
+    storage.setItem(ACK_KEY, '')
+    return true
   } catch {
-    return createInitialState()
+    return false
+  }
+}
+
+function pendingBackup(storage) {
+  if (storage.getItem(ACK_KEY) === 'yes') return null
+  const key = storage.getItem(BACKUP_KEY + ':latest') ?? BACKUP_KEY
+  const raw = storage.getItem(key)
+  return raw === null ? null : { raw, backedUp: true }
+}
+
+// `recovery` is set when stored data could not be used. When `backedUp` is false,
+// the caller must not save, because that would destroy the only copy.
+export function readState(storage = window.localStorage) {
+  let raw = null
+  try {
+    raw = storage.getItem(STORAGE_KEY)
+    if (raw) {
+      const value = JSON.parse(raw)
+      if (isObject(value) && value.version === SCHEMA_VERSION) {
+        return { state: normalizeState(value), recovery: pendingBackup(storage) }
+      }
+    } else {
+      return { state: createInitialState(), recovery: pendingBackup(storage) }
+    }
+  } catch {
+    if (raw === null) return { state: createInitialState(), recovery: { raw: null, backedUp: false } }
+  }
+  return { state: createInitialState(), recovery: { raw, backedUp: backUp(raw, storage) } }
+}
+
+export function loadState(storage = window.localStorage) {
+  return readState(storage).state
+}
+
+export function dismissRecovery(storage = window.localStorage) {
+  try {
+    storage.setItem(ACK_KEY, 'yes')
+  } catch {
+    // The notice simply returns on the next load.
   }
 }
 
