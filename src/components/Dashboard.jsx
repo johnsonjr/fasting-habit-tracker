@@ -25,7 +25,7 @@ export default function Dashboard({ state, today }) {
   const streak = getCheckinStreak(state.checkins, today)
   const weekly = getWeeklyCompletion(state.habits, state.completions, today)
   const recentDates = new Set(lastDateKeys(7, today))
-  const successfulFasts = state.fastingSessions.filter((session) => session.completed && recentDates.has(session.endDate)).length
+  const successfulFasts = new Set(state.fastingSessions.filter((session) => session.completed && recentDates.has(session.endDate)).map((session) => session.endDate)).size
 
   return (
     <section aria-labelledby="dashboard-heading">
@@ -34,7 +34,7 @@ export default function Dashboard({ state, today }) {
         <article className="stat-card accent"><span>Today</span><strong>{todayCount}<small>/{activeHabits.length}</small></strong><p>habits complete</p></article>
         <article className="stat-card"><span>Check-in streak</span><strong>{streak}<small> days</small></strong><p>{streak ? 'Keep showing up' : 'Start with today'}</p></article>
         <article className="stat-card"><span>Weekly completion</span><strong>{weekly}<small>%</small></strong><p>rolling 7 days</p></article>
-        <article className="stat-card"><span>Successful fasts</span><strong>{successfulFasts}<small> / 7</small></strong><p>targets this week</p></article>
+        <article className="stat-card"><span>Successful fasts</span><strong>{successfulFasts}<small> / 7</small></strong><p>days on target</p></article>
       </div>
       <article className="card chart-card"><div className="section-heading"><div><p className="eyebrow">Weight</p><h2>Recent trend</h2></div></div><WeightTrend checkins={state.checkins} unit={state.settings.weightUnit} /></article>
     </section>

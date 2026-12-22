@@ -5,6 +5,7 @@ export default function HabitList({ habits, completedIds, onToggle, onAdd, onEdi
   const [showArchived, setShowArchived] = useState(false)
   const active = habits.filter((habit) => !habit.archivedAt)
   const archived = habits.filter((habit) => habit.archivedAt)
+  const doneCount = active.filter((habit) => completedIds.has(habit.id)).length
 
   function submit(event) {
     event.preventDefault()
@@ -21,7 +22,7 @@ export default function HabitList({ habits, completedIds, onToggle, onAdd, onEdi
           <p className="eyebrow">Daily rhythm</p>
           <h2 id="habits-heading">Today’s habits</h2>
         </div>
-        <span className="count-pill">{completedIds.size}/{active.length}</span>
+        <span className="count-pill">{doneCount}/{active.length}</span>
       </div>
 
       <div className="habit-list">

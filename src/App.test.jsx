@@ -1,10 +1,71 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { STORAGE_KEY } from './utils/storage'
 
 describe('App', () => {
   beforeEach(() => window.localStorage.clear())
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  const stored = () => JSON.parse(window.localStorage.getItem(STORAGE_KEY))
+
+  it('warns about unreadable data and offers the copy', () => {
+    window.localStorage.setItem(STORAGE_KEY, '{broken')
+    render(<App />)
+    expect(screen.getByRole('alert')).toHaveTextContent('A copy was kept')
+    expect(screen.getByRole('button', { name: 'Download saved copy' })).toBeInTheDocument()
+  })
+
+  it('leaves unreadable data in place when it cannot be backed up', () => {
+    window.localStorage.setItem(STORAGE_KEY, '{broken')
+    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => { throw new Error('quota') })
+    render(<App />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Nothing will be saved')
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{broken')
+  })
+
+  it('does not save a check-in without a date', () => {
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('Check-in date'), { target: { value: '' } })
+    const button = screen.getByRole('button', { name: 'Save check-in' })
+    expect(button).toBeDisabled()
+    fireEvent.submit(button.closest('form'))
+    expect(stored().checkins).toEqual({})
+  })
+
+  it('starts a fast at zero progress after the page has been open', () => {
+    vi.useFakeTimers({ now: new Date(2026, 5, 27, 12, 0) })
+    render(<App />)
+    vi.setSystemTime(new Date(2026, 5, 27, 12, 10))
+    fireEvent.click(screen.getByRole('button', { name: 'Start fasting' }))
+    expect(screen.getByText('0% of target')).toBeInTheDocument()
+  })
+
+  it('does not count archived habits as complete', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Complete No sugar' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Archive' })[2])
+    expect(screen.getByText('0/4')).toBeInTheDocument()
+  })
+
+  it('rolls over to the new day at midnight', () => {
+    vi.useFakeTimers({ now: new Date(2026, 5, 27, 23, 59) })
+    render(<App />)
+    act(() => vi.advanceTimersByTime(2 * 60 * 1000))
+    expect(screen.getByLabelText('Check-in date')).toHaveValue('2026-06-28')
+  })
+
+  it('counts successful fasting days, not sessions', () => {
+    vi.useFakeTimers({ now: new Date(2026, 5, 27, 12, 0) })
+    const session = { startAt: '2026-06-26T20:00:00', endAt: '2026-06-27T12:00:00', endDate: '2026-06-27', completed: true }
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, fastingSessions: [session, session] }))
+    render(<App />)
+    expect(screen.getByText('Successful fasts').parentElement).toHaveTextContent('1 / 7')
+  })
 
   it('adds and completes a habit', () => {
     render(<App />)

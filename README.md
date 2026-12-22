@@ -43,6 +43,7 @@ The UI is split into `HabitList`, `FastingTimer`, `DailyCheckin`, and `Dashboard
 
 The app stores a single versioned document at `fasting-habit-tracker:v1`. It contains settings, habits, dated completion IDs, fasting sessions, the active fast timestamp, and dated check-ins. Dates use local `YYYY-MM-DD` keys; timer events use ISO timestamps.
 
+- If stored data cannot be parsed or has an unknown version, it is copied to a backup key and offered for download before anything new is saved. If the copy fails, nothing is written.
 - The check-in streak includes today when a check-in exists. An unfinished current day does not break yesterday's streak.
 - Weekly completion counts only dates on which each habit was active.
 - A fasting window whose end is earlier than its start crosses midnight. For example, 8 PM–12 PM is a 16-hour target.
