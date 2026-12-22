@@ -12,7 +12,7 @@ A private, local-first React app for tracking fasting windows, daily habits, wei
 - One editable check-in per date with weight, mood, and notes
 - Daily check-in streak, rolling seven-day completion, fasting summary, and weight trend
 - Versioned `localStorage` persistence and complete JSON export
-- Responsive, keyboard-accessible interface built with Tailwind CSS v4
+- Responsive, keyboard-accessible interface with hand-written CSS
 
 ## Run locally
 
