@@ -7,6 +7,7 @@ import HabitList from './components/HabitList'
 import FastingHistory from './components/FastingHistory'
 import HabitHistory from './components/HabitHistory'
 import ImportData from './components/ImportData'
+import Insights from './components/Insights'
 import { toggleCompletion } from './utils/history'
 import { buildSession, changeSession } from './utils/sessions'
 import { useTargetNotification } from './utils/useTargetNotification'
@@ -88,6 +89,7 @@ export default function App() {
         {storageError && <div className="error-banner" role="alert">Changes could not be saved. Your browser storage may be full or unavailable.</div>}
         <div className="hero"><p className="eyebrow">Small choices, clear progress</p><h1>Build a healthier rhythm.</h1><p>Track the habits that matter without turning your day into a spreadsheet.</p></div>
         <Dashboard state={state} today={today} />
+        <Insights state={state} today={today} />
         <div className="main-grid">
           <div className="stack">
             <FastingTimer

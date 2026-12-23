@@ -103,6 +103,19 @@ test('a forgotten fast can be added and deleted', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Complete Complete fasting window' })).toBeVisible()
 })
 
+test('weekly insights appear once there is enough history', async ({ page }) => {
+  await expect(page.getByText('Keep logging.')).toBeVisible()
+  await page.evaluate(() => {
+    const habits = [{ id: 'a', name: 'Walk', createdAt: '2026-06-01', archivedAt: null, isFasting: false }]
+    window.localStorage.setItem('fasting-habit-tracker:v1', JSON.stringify({ version: 1, habits, completions: { '2026-06-26': ['a'], '2026-06-25': ['a'] } }))
+  })
+  await page.reload()
+
+  await expect(page.getByText('up from 0% the week before')).toBeVisible()
+  await expect(page.getByText('do not show that one thing causes another')).toBeVisible()
+  await expectNoSeriousViolations(page)
+})
+
 test('has no serious accessibility violations', async ({ page }) => {
   await expectNoSeriousViolations(page)
 

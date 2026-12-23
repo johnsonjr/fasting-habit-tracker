@@ -122,6 +122,8 @@ textarea { resize: vertical; }
 .heatmap-day { display: block; width: 100%; aspect-ratio: 1; min-width: 24px; border-radius: 4px; background: #e4e9e3; color: #fff; font-size: .7rem; }
 .heatmap-day.done { background: #315d4c; }
 .heatmap-day.empty { background: transparent; }
+.insight-list { list-style: none; margin: .8rem 0; display: grid; gap: .6rem; }
+.insight-list li { padding-top: .6rem; border-top: 1px solid #e5e8e2; }
 .session-list { list-style: none; margin-top: .8rem; }
 .session-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .45rem 0; border-top: 1px solid #e5e8e2; font-size: .8rem; }
 .session-row > span:last-child { white-space: nowrap; }

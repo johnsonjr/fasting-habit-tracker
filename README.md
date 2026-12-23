@@ -20,6 +20,7 @@ Fasting, habits and how you feel usually live in separate apps, several of which
 - One editable check-in per date with weight, mood, blood pressure and notes
 - Check-in streak, seven-day completion, fasting summary, weight and blood pressure trends
 - JSON export, and import with a preview before anything is replaced
+- Weekly insights comparing your own habits, weight, mood and fasting, with sample sizes
 - Installs to the home screen and works offline
 - Optional notification when you reach your fasting target
 - Recovery copy if stored data can't be read
@@ -74,7 +75,7 @@ Anyone with access to your browser profile can read the stored data, and exports
 
 ## Roadmap
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) and the [open issues](https://github.com/johnsonjr/fasting-habit-tracker/issues).
+See [docs/ROADMAP.md](docs/ROADMAP.md), the [encrypted sync design note](docs/design/encrypted-sync.md) and the [open issues](https://github.com/johnsonjr/fasting-habit-tracker/issues).
 
 ## License
 
