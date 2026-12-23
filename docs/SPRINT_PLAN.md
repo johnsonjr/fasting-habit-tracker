@@ -11,7 +11,7 @@ Written 2026-12-23. Follows [ROADMAP.md](ROADMAP.md).
 | M1 Trustworthy | Done and live |
 | M2 Showcase | Done and live |
 | M3 Useful daily | Done and live |
-| M4 Stretch | Insights pushed, not merged. Sign-in and encrypted backup being built. Merge sync not started |
+| M4 Stretch | Insights, sign-in and encrypted backup pushed, not merged; not yet run against a real Supabase project. Merge sync not started |
 
 ## Definition of done (every item)
 
@@ -26,7 +26,7 @@ Written 2026-12-23. Follows [ROADMAP.md](ROADMAP.md).
 
 | ID | Item | Pts | Owner | Done when |
 | --- | --- | :-: | --- | --- |
-| S0-1 | Finish sign-in, backup and restore | 5 | Claude | Pushed, checks green |
+| S0-1 | Finish sign-in, backup and restore | 5 | Claude | Done: pushed, local checks green |
 | S0-2 | Review and merge Milestone 4 part one | 2 | Claude, then you | Issue 20 closed, 21 still open |
 | S0-3 | Approve and apply the database migration | 1 | You approve, Claude applies | Table exists with row level security |
 | S0-4 | Add the two Supabase repository variables and the sign-in redirect URL | 1 | You | Sign-in works on the live site |
