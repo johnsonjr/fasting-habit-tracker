@@ -17,7 +17,7 @@ async function expectNoSeriousViolations(page: Page) {
 
 test('habits and check-ins survive a reload', async ({ page }) => {
   await page.getByPlaceholder('Add a daily habit').fill('Read 10 pages')
-  await page.getByRole('button', { name: 'Add' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
   await page.getByRole('button', { name: 'Complete Read 10 pages' }).click()
   await page.getByPlaceholder('Optional').fill('180.5')
   await page.getByRole('button', { name: 'Save check-in' }).click()
@@ -55,6 +55,54 @@ test('habit actions are visible without hover on touch screens', async ({ page, 
   await expect(page.locator('.row-actions').first()).toHaveCSS('opacity', '1')
 })
 
+test('opens and keeps working offline after the first visit', async ({ page, context }) => {
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+  await context.setOffline(true)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'Complete No sugar' }).click()
+  await expect(page.getByRole('button', { name: 'Uncheck No sugar' })).toBeVisible()
+})
+
+test('an export can be imported into an empty app', async ({ page }) => {
+  await page.getByPlaceholder('Add a daily habit').fill('Read 10 pages')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export JSON' }).click(),
+  ])
+  const path = await download.path()
+  await page.evaluate(() => window.localStorage.clear())
+  await page.reload()
+
+  await page.getByLabel('Import file').setInputFiles(path)
+  await expectNoSeriousViolations(page)
+  await page.getByRole('button', { name: 'Replace my data' }).click()
+
+  await expect(page.getByRole('button', { name: 'Complete Read 10 pages' })).toBeVisible()
+})
+
+test('a past day can be backfilled from the history', async ({ page }) => {
+  const day = page.getByRole('button', { name: 'Walk 30 minutes, Sat, Jun 20' })
+  await page.getByLabel('Habit shown in history').selectOption({ label: 'Walk 30 minutes' })
+  await day.click()
+  await page.reload()
+  await page.getByLabel('Habit shown in history').selectOption({ label: 'Walk 30 minutes' })
+
+  await expect(day).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('a forgotten fast can be added and deleted', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add a missed fast' }).click()
+  await page.getByRole('button', { name: 'Save fast' }).click()
+  await expect(page.getByRole('button', { name: 'Uncheck Complete fasting window' })).toBeVisible()
+
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: /Delete fast ending/ }).click()
+  await expect(page.getByRole('button', { name: 'Complete Complete fasting window' })).toBeVisible()
+})
+
 test('has no serious accessibility violations', async ({ page }) => {
   await expectNoSeriousViolations(page)
 
@@ -63,5 +111,13 @@ test('has no serious accessibility violations', async ({ page }) => {
   await page.getByRole('button', { name: 'Complete No sugar' }).click()
   await page.getByRole('button', { name: 'Archive' }).first().click()
   await page.getByRole('button', { name: /Show archived/ }).click()
+  await page.getByRole('button', { name: 'Add a missed fast' }).click()
+  for (const [date, top] of [['2026-06-26', '122'], ['2026-06-27', '118']]) {
+    await page.getByLabel('Check-in date').fill(date!)
+    await page.getByPlaceholder('BP top').fill(top!)
+    await page.getByPlaceholder('BP bottom').fill('78')
+    await page.getByRole('button', { name: /check-in$/ }).click()
+  }
+  await expect(page.getByRole('img', { name: /Blood pressure from 122\/78 to 118\/78/ })).toBeVisible()
   await expectNoSeriousViolations(page)
 })

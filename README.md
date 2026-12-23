@@ -15,10 +15,13 @@ Fasting, habits and how you feel usually live in separate apps, several of which
 ## Features
 
 - Fasting timer that survives refreshes and crosses midnight, and ticks off the fasting habit when you reach the target
-- Daily habits you can add, rename, archive and restore
-- One editable check-in per date with weight, mood and notes
-- Check-in streak, seven-day completion, fasting summary and weight trend
-- JSON export of everything
+- 16:8, 18:6 and 20:4 presets, plus editing, deleting and adding past fasts
+- Daily habits you can add, rename, archive and restore, with a 12-week history you can backfill
+- One editable check-in per date with weight, mood, blood pressure and notes
+- Check-in streak, seven-day completion, fasting summary, weight and blood pressure trends
+- JSON export, and import with a preview before anything is replaced
+- Installs to the home screen and works offline
+- Optional notification when you reach your fasting target
 - Recovery copy if stored data can't be read
 
 ## Engineering notes
@@ -29,6 +32,7 @@ Fasting, habits and how you feel usually live in separate apps, several of which
 | Unreadable data is copied aside before anything is saved | A bad load must never destroy history | Individual malformed records are still dropped |
 | Local `YYYY-MM-DD` keys for days, ISO timestamps for timers | "Today" matches the user's calendar | Timezone travel can shift day boundaries |
 | Date, streak and storage logic kept out of React | Testable without rendering | |
+| Hand-written service worker, generated at build time | Offline support without another dependency | Cache logic is ours to maintain |
 | Hand-written CSS with a small reset | Few styles, no build-time CSS dependency | No utility classes |
 
 **Stack:** React 19, strict TypeScript, Vite, Vitest with Testing Library, Playwright with axe, GitHub Actions.
@@ -59,6 +63,10 @@ npm run test:e2e
 - Weekly completion counts only dates on which each habit was active.
 - A window that ends earlier than it starts crosses midnight: 8 PM to 12 PM is a 16-hour target.
 - Switching lb/kg changes labels only; values are not converted.
+- The target notification works only while the app is open, including in a background tab, where it may arrive late. There is no push server.
+- Editing or deleting a successful fast also updates the fasting habit's tick for that day.
+- Adding a habit day before the habit was created moves its start date back.
+- Blood pressure readings are recorded and charted, never interpreted.
 
 ## Privacy and limitations
 

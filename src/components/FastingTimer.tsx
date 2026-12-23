@@ -1,24 +1,38 @@
-import type { FastingPlan, FastingSession } from '../types'
+import type { FastingPlan } from '../types'
 import { useEffect, useMemo, useState } from 'react'
 import { getTargetMinutes } from '../utils/streaks'
+import { formatDuration } from '../utils/duration'
+import { toLocalInput } from '../utils/sessions'
+
+const PRESETS = [16, 18, 20]
+
+function addHours(time: string, hours: number) {
+  const [hour = 0, minute = 0] = time.split(':').map(Number)
+  return `${String((hour + hours) % 24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
 
 interface Props {
   plan: FastingPlan
   activeFast: { startAt: string } | null
-  sessions: FastingSession[]
   onPlanChange: (plan: FastingPlan) => void
   onStart: () => void
   onStop: () => void
+  onAdjustStart: (startAt: string) => void
+  notify: boolean
+  onNotifyChange: (enabled: boolean) => void
 }
 
-function formatDuration(milliseconds: number) {
-  const totalMinutes = Math.max(0, Math.floor(milliseconds / 60000))
-  const hours = Math.floor(totalMinutes / 60)
-  const minutes = totalMinutes % 60
-  return `${hours}h ${String(minutes).padStart(2, '0')}m`
-}
+export default function FastingTimer({ plan, activeFast, onPlanChange, onStart, onStop, onAdjustStart, notify, onNotifyChange }: Props) {
+  const [blocked, setBlocked] = useState(false)
+  const supportsNotifications = typeof Notification !== 'undefined'
 
-export default function FastingTimer({ plan, activeFast, sessions, onPlanChange, onStart, onStop }: Props) {
+  async function changeNotify(enabled: boolean) {
+    if (!enabled) return onNotifyChange(false)
+    const permission = await Notification.requestPermission()
+    setBlocked(permission !== 'granted')
+    onNotifyChange(permission === 'granted')
+  }
+
   const [now, setNow] = useState(Date.now())
   const targetMinutes = useMemo(() => getTargetMinutes(plan), [plan])
 
@@ -31,13 +45,18 @@ export default function FastingTimer({ plan, activeFast, sessions, onPlanChange,
 
   const elapsed = activeFast ? Math.max(0, now - new Date(activeFast.startAt).getTime()) : 0
   const progress = Math.min(100, Math.round(elapsed / (targetMinutes * 600)))
-  const lastSession = sessions.at(-1)
 
   return (
     <section className="card fasting-card" aria-labelledby="fasting-heading">
       <div className="section-heading">
         <div><p className="eyebrow">Fasting window</p><h2 id="fasting-heading">{Math.floor(targetMinutes / 60)}-hour target</h2></div>
         <span className={`status-dot ${activeFast ? 'active' : ''}`}>{activeFast ? 'Active' : 'Ready'}</span>
+      </div>
+
+      <div className="preset-row" role="group" aria-label="Fasting presets">
+        {PRESETS.map((hours) => (
+          <button key={hours} className="preset" aria-pressed={targetMinutes === hours * 60} disabled={Boolean(activeFast)} onClick={() => onPlanChange({ ...plan, end: addHours(plan.start, hours) })}>{hours}:{24 - hours}</button>
+        ))}
       </div>
 
       <div className="time-inputs">
@@ -52,7 +71,16 @@ export default function FastingTimer({ plan, activeFast, sessions, onPlanChange,
       </div>
       <div className="progress-track"><span style={{ width: `${activeFast ? progress : 0}%` }} /></div>
       <button className={`button full ${activeFast ? 'stop' : ''}`} onClick={activeFast ? onStop : onStart}>{activeFast ? 'End fast' : 'Start fasting'}</button>
-      {lastSession && !activeFast && <p className="muted small">Last fast: {formatDuration(new Date(lastSession.endAt).getTime() - new Date(lastSession.startAt).getTime())} · {lastSession.completed ? 'Target reached' : 'Ended early'}</p>}
+      {activeFast && (
+        <label className="adjust-start">Started at<input type="datetime-local" value={toLocalInput(activeFast.startAt)} max={toLocalInput(new Date(now).toISOString())} onChange={(event) => {
+          const start = new Date(event.target.value)
+          if (!Number.isNaN(start.getTime()) && start.getTime() <= Date.now()) onAdjustStart(start.toISOString())
+        }} /></label>
+      )}
+      {supportsNotifications && (
+        <label className="notify-toggle"><input type="checkbox" checked={notify} onChange={(event) => changeNotify(event.target.checked)} />Notify me at the target (only while Daymark is open)</label>
+      )}
+      {blocked && <p className="field-error" role="alert">Notifications are blocked in your browser settings.</p>}
     </section>
   )
 }

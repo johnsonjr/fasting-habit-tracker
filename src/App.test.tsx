@@ -71,7 +71,7 @@ describe('App', () => {
     render(<App />)
     fireEvent.change(screen.getByPlaceholderText('Add a daily habit'), { target: { value: 'Read 10 pages' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
-    expect(screen.getByText('Read 10 pages')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Complete Read 10 pages' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Complete Read 10 pages' }))
     expect(screen.getByRole('button', { name: 'Uncheck Read 10 pages' })).toHaveAttribute('aria-pressed', 'true')
   })
@@ -82,5 +82,42 @@ describe('App', () => {
     fireEvent.change(screen.getByPlaceholderText('Energy, cravings, wins…'), { target: { value: 'Felt steady' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save check-in' }))
     expect(screen.getByRole('button', { name: 'Saved ✓' })).toBeInTheDocument()
+  })
+
+  it('previews an import and replaces data only after confirmation', async () => {
+    render(<App />)
+    const file = new File([JSON.stringify({ version: 1, habits: [{ id: 'x', name: 'Imported habit', createdAt: '2026-01-01', archivedAt: null }] })], 'export.json')
+    fireEvent.change(screen.getByLabelText('Import file'), { target: { files: [file] } })
+    expect(await screen.findByRole('dialog')).toHaveTextContent('1 habits')
+    expect(stored().habits).toHaveLength(5)
+    fireEvent.click(screen.getByRole('button', { name: 'Replace my data' }))
+    expect(stored().habits.map((habit: { name: string }) => habit.name)).toEqual(['Imported habit'])
+  })
+
+  it('requires both blood pressure numbers', () => {
+    render(<App />)
+    fireEvent.change(screen.getByPlaceholderText('BP top'), { target: { value: '120' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save check-in' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter both')
+    expect(stored().checkins).toEqual({})
+  })
+
+  it('applies a fasting preset from the current start time', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: '18:6' }))
+    expect(stored().fastingPlan).toEqual({ start: '20:00', end: '14:00' })
+  })
+
+  it('notifies once when the target is reached', async () => {
+    const shown = vi.fn()
+    vi.stubGlobal('Notification', Object.assign(shown, { permission: 'granted', requestPermission: async () => 'granted' }))
+    vi.useFakeTimers({ now: new Date(2026, 5, 27, 12, 0) })
+    render(<App />)
+    await act(async () => { fireEvent.click(screen.getByRole('checkbox', { name: /Notify me/ })) })
+    fireEvent.click(screen.getByRole('button', { name: 'Start fasting' }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(17 * 60 * 60 * 1000) })
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(shown).toHaveBeenCalledTimes(1)
+    vi.unstubAllGlobals()
   })
 })

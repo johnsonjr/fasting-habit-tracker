@@ -8,3 +8,10 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    // Offline support is optional; the app works without it.
+    navigator.serviceWorker.register('./sw.js').catch(() => {})
+  })
+}
