@@ -11,7 +11,7 @@ describe('App', () => {
     vi.restoreAllMocks()
   })
 
-  const stored = () => JSON.parse(window.localStorage.getItem(STORAGE_KEY))
+  const stored = () => JSON.parse(window.localStorage.getItem(STORAGE_KEY)!)
 
   it('warns about unreadable data and offers the copy', () => {
     window.localStorage.setItem(STORAGE_KEY, '{broken')
@@ -33,7 +33,7 @@ describe('App', () => {
     fireEvent.change(screen.getByLabelText('Check-in date'), { target: { value: '' } })
     const button = screen.getByRole('button', { name: 'Save check-in' })
     expect(button).toBeDisabled()
-    fireEvent.submit(button.closest('form'))
+    fireEvent.submit(button.closest('form')!)
     expect(stored().checkins).toEqual({})
   })
 
@@ -48,7 +48,7 @@ describe('App', () => {
   it('does not count archived habits as complete', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Complete No sugar' }))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Archive' })[2])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Archive' })[2]!)
     expect(screen.getByText('0/4')).toBeInTheDocument()
   })
 

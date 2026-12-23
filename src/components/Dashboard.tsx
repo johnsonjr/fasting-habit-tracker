@@ -1,8 +1,9 @@
+import type { AppState, Checkin, WeightUnit } from '../types'
 import { formatDate, lastDateKeys } from '../utils/dates'
 import { getCheckinStreak, getWeeklyCompletion } from '../utils/streaks'
 
-function WeightTrend({ checkins, unit }) {
-  const points = Object.values(checkins).filter((item) => Number.isFinite(item.weight)).sort((a, b) => a.date.localeCompare(b.date)).slice(-10)
+function WeightTrend({ checkins, unit }: { checkins: AppState['checkins']; unit: WeightUnit }) {
+  const points = Object.values(checkins).filter((item): item is Checkin & { weight: number } => Number.isFinite(item.weight)).sort((a, b) => a.date.localeCompare(b.date)).slice(-10)
   if (points.length < 2) return <div className="empty-chart">Add two weight check-ins to see your trend.</div>
   const values = points.map((point) => point.weight)
   const min = Math.min(...values)
@@ -14,12 +15,12 @@ function WeightTrend({ checkins, unit }) {
       <svg viewBox="0 0 100 50" role="img" aria-label={`Weight changed from ${values[0]} to ${values.at(-1)} ${unit}`} preserveAspectRatio="none">
         <polyline points={coords} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
       </svg>
-      <div><span>{formatDate(points[0].date)}</span><strong>{values.at(-1)} {unit}</strong><span>{formatDate(points.at(-1).date)}</span></div>
+      <div><span>{formatDate(points[0]!.date)}</span><strong>{values.at(-1)} {unit}</strong><span>{formatDate(points.at(-1)!.date)}</span></div>
     </div>
   )
 }
 
-export default function Dashboard({ state, today }) {
+export default function Dashboard({ state, today }: { state: AppState; today: string }) {
   const activeHabits = state.habits.filter((habit) => !habit.archivedAt)
   const todayCount = (state.completions[today] || []).filter((id) => activeHabits.some((habit) => habit.id === id)).length
   const streak = getCheckinStreak(state.checkins, today)

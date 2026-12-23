@@ -1,13 +1,24 @@
-import { useState } from 'react'
+import type { Habit } from '../types'
+import { useState, type FormEvent } from 'react'
 
-export default function HabitList({ habits, completedIds, onToggle, onAdd, onEdit, onArchive, onRestore }) {
+interface Props {
+  habits: Habit[]
+  completedIds: Set<string>
+  onToggle: (id: string) => void
+  onAdd: (name: string) => void
+  onEdit: (id: string, name: string) => void
+  onArchive: (id: string) => void
+  onRestore: (id: string) => void
+}
+
+export default function HabitList({ habits, completedIds, onToggle, onAdd, onEdit, onArchive, onRestore }: Props) {
   const [name, setName] = useState('')
   const [showArchived, setShowArchived] = useState(false)
   const active = habits.filter((habit) => !habit.archivedAt)
   const archived = habits.filter((habit) => habit.archivedAt)
   const doneCount = active.filter((habit) => completedIds.has(habit.id)).length
 
-  function submit(event) {
+  function submit(event: FormEvent) {
     event.preventDefault()
     const trimmed = name.trim()
     if (!trimmed) return

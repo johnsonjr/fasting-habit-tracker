@@ -1,3 +1,4 @@
+import type { Habit } from '../types'
 export const DEFAULT_HABIT_NAMES = [
   'Complete fasting window',
   'Walk 30 minutes',
@@ -6,7 +7,7 @@ export const DEFAULT_HABIT_NAMES = [
   'Check BP',
 ]
 
-export function createDefaultHabits(date) {
+export function createDefaultHabits(date: string): Habit[] {
   return DEFAULT_HABIT_NAMES.map((name, index) => ({
     id: `default-${index + 1}`,
     name,

@@ -1,8 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import type { AppState, Checkin, WeightUnit } from '../types'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
-const emptyForm = { weight: '', mood: '3', notes: '' }
+interface Form { weight: string; mood: string; notes: string }
 
-export default function DailyCheckin({ checkins, today, unit, onSave, onUnitChange }) {
+interface Props {
+  checkins: AppState['checkins']
+  today: string
+  unit: WeightUnit
+  onSave: (date: string, checkin: Omit<Checkin, 'date'>) => void
+  onUnitChange: (unit: WeightUnit) => void
+}
+
+const emptyForm: Form = { weight: '', mood: '3', notes: '' }
+
+export default function DailyCheckin({ checkins, today, unit, onSave, onUnitChange }: Props) {
   const [date, setDate] = useState(today)
   const [form, setForm] = useState(emptyForm)
   const [saved, setSaved] = useState(false)
@@ -19,16 +30,17 @@ export default function DailyCheckin({ checkins, today, unit, onSave, onUnitChan
 
   useEffect(() => {
     dirty.current = false
-    setForm(checkins[date] ? { ...checkins[date], weight: String(checkins[date].weight ?? '') } : emptyForm)
+    const existing = checkins[date]
+    setForm(existing ? { mood: existing.mood, notes: existing.notes, weight: String(existing.weight ?? '') } : emptyForm)
   }, [date, checkins])
 
-  function update(field, value) {
+  function update(field: keyof Form, value: string) {
     dirty.current = true
     setForm((current) => ({ ...current, [field]: value }))
     setSaved(false)
   }
 
-  function submit(event) {
+  function submit(event: FormEvent) {
     event.preventDefault()
     if (!validDate) return
     dirty.current = false
@@ -44,10 +56,10 @@ export default function DailyCheckin({ checkins, today, unit, onSave, onUnitChan
       </div>
       <form className="checkin-form" onSubmit={submit}>
         <div className="field-row">
-          <label>Weight<div className="input-with-addon"><input type="number" min="1" max="1500" step="0.1" value={form.weight} onChange={(event) => update('weight', event.target.value)} placeholder="Optional" /><select value={unit} onChange={(event) => onUnitChange(event.target.value)} aria-label="Weight unit"><option value="lb">lb</option><option value="kg">kg</option></select></div></label>
+          <label>Weight<div className="input-with-addon"><input type="number" min="1" max="1500" step="0.1" value={form.weight} onChange={(event) => update('weight', event.target.value)} placeholder="Optional" /><select value={unit} onChange={(event) => onUnitChange(event.target.value as WeightUnit)} aria-label="Weight unit"><option value="lb">lb</option><option value="kg">kg</option></select></div></label>
           <label>Mood<select value={form.mood} onChange={(event) => update('mood', event.target.value)}><option value="1">😞 Rough</option><option value="2">😕 Low</option><option value="3">😐 Okay</option><option value="4">🙂 Good</option><option value="5">😄 Great</option></select></label>
         </div>
-        <label>Notes<textarea rows="3" maxLength={500} value={form.notes} onChange={(event) => update('notes', event.target.value)} placeholder="Energy, cravings, wins…" /></label>
+        <label>Notes<textarea rows={3} maxLength={500} value={form.notes} onChange={(event) => update('notes', event.target.value)} placeholder="Energy, cravings, wins…" /></label>
         <button className="button full" type="submit" disabled={!validDate}>{saved ? 'Saved ✓' : checkins[date] ? 'Update check-in' : 'Save check-in'}</button>
       </form>
     </section>

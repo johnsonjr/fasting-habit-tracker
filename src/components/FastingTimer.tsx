@@ -1,14 +1,24 @@
+import type { FastingPlan, FastingSession } from '../types'
 import { useEffect, useMemo, useState } from 'react'
 import { getTargetMinutes } from '../utils/streaks'
 
-function formatDuration(milliseconds) {
+interface Props {
+  plan: FastingPlan
+  activeFast: { startAt: string } | null
+  sessions: FastingSession[]
+  onPlanChange: (plan: FastingPlan) => void
+  onStart: () => void
+  onStop: () => void
+}
+
+function formatDuration(milliseconds: number) {
   const totalMinutes = Math.max(0, Math.floor(milliseconds / 60000))
   const hours = Math.floor(totalMinutes / 60)
   const minutes = totalMinutes % 60
   return `${hours}h ${String(minutes).padStart(2, '0')}m`
 }
 
-export default function FastingTimer({ plan, activeFast, sessions, onPlanChange, onStart, onStop }) {
+export default function FastingTimer({ plan, activeFast, sessions, onPlanChange, onStart, onStop }: Props) {
   const [now, setNow] = useState(Date.now())
   const targetMinutes = useMemo(() => getTargetMinutes(plan), [plan])
 
@@ -42,7 +52,7 @@ export default function FastingTimer({ plan, activeFast, sessions, onPlanChange,
       </div>
       <div className="progress-track"><span style={{ width: `${activeFast ? progress : 0}%` }} /></div>
       <button className={`button full ${activeFast ? 'stop' : ''}`} onClick={activeFast ? onStop : onStart}>{activeFast ? 'End fast' : 'Start fasting'}</button>
-      {lastSession && !activeFast && <p className="muted small">Last fast: {formatDuration(new Date(lastSession.endAt) - new Date(lastSession.startAt))} · {lastSession.completed ? 'Target reached' : 'Ended early'}</p>}
+      {lastSession && !activeFast && <p className="muted small">Last fast: {formatDuration(new Date(lastSession.endAt).getTime() - new Date(lastSession.startAt).getTime())} · {lastSession.completed ? 'Target reached' : 'Ended early'}</p>}
     </section>
   )
 }

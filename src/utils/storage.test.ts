@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { BACKUP_KEY, createInitialState, dismissRecovery, loadState, normalizeState, readState, saveState, STORAGE_KEY } from './storage'
 
-function memoryStorage(initial) {
-  const data = new Map(initial ? [[STORAGE_KEY, initial]] : [])
-  return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) }
+function memoryStorage(initial?: string) {
+  const data = new Map<string, string>(initial ? [[STORAGE_KEY, initial]] : [])
+  return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value) } }
 }
 
 describe('storage', () => {
@@ -43,7 +43,7 @@ describe('recovery', () => {
   it('keeps reporting the backup until it is dismissed', () => {
     const storage = memoryStorage('{broken')
     saveState(readState(storage).state, storage)
-    expect(readState(storage).recovery.raw).toBe('{broken')
+    expect(readState(storage).recovery?.raw).toBe('{broken')
     dismissRecovery(storage)
     expect(readState(storage).recovery).toBeNull()
     expect(storage.getItem(BACKUP_KEY)).toBe('{broken')
@@ -53,12 +53,12 @@ describe('recovery', () => {
     const storage = memoryStorage('{first')
     readState(storage)
     storage.setItem(STORAGE_KEY, '{second')
-    expect(readState(storage).recovery.raw).toBe('{second')
+    expect(readState(storage).recovery?.raw).toBe('{second')
     expect(storage.getItem(BACKUP_KEY)).toBe('{first')
   })
 
   it('reports when the backup cannot be written', () => {
-    const storage = { getItem: (key) => key === STORAGE_KEY ? '{broken' : null, setItem: () => { throw new Error('quota') } }
+    const storage = { getItem: (key: string) => key === STORAGE_KEY ? '{broken' : null, setItem: () => { throw new Error('quota') } }
     expect(readState(storage).recovery).toEqual({ raw: '{broken', backedUp: false })
   })
 })
