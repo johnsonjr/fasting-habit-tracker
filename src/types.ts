@@ -28,11 +28,13 @@ export interface Checkin {
   weight: number | null
   mood: string
   notes: string
+  systolic: number | null
+  diastolic: number | null
 }
 
 export interface AppState {
   version: number
-  settings: { weightUnit: WeightUnit }
+  settings: { weightUnit: WeightUnit; notifyOnTarget: boolean }
   fastingPlan: FastingPlan
   habits: Habit[]
   completions: Record<string, string[]>

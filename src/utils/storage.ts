@@ -10,7 +10,7 @@ const ACK_KEY = `${BACKUP_KEY}:dismissed`
 export function createInitialState(today = toDateKey()): AppState {
   return {
     version: SCHEMA_VERSION,
-    settings: { weightUnit: 'lb' },
+    settings: { weightUnit: 'lb', notifyOnTarget: false },
     fastingPlan: { start: '20:00', end: '12:00' },
     habits: createDefaultHabits(today),
     completions: {},
@@ -35,6 +35,25 @@ function completionRecord(value: unknown): AppState['completions'] {
   return Object.fromEntries(Object.entries(value).filter(([date, ids]) => /^\d{4}-\d{2}-\d{2}$/.test(date) && Array.isArray(ids)).map(([date, ids]) => [date, (ids as unknown[]).filter((id): id is string => typeof id === 'string')]))
 }
 
+const isInstant = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value))
+
+// Fills fields that can be derived; a record without two real timestamps is dropped.
+function sessionRecord(value: unknown): FastingSession[] {
+  if (!isObject(value) || !isInstant(value.startAt) || !isInstant(value.endAt)) return []
+  return [{
+    id: typeof value.id === 'string' ? value.id : `${value.startAt}/${value.endAt}`,
+    startAt: value.startAt,
+    endAt: value.endAt,
+    endDate: typeof value.endDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.endDate) ? value.endDate : toDateKey(value.endAt),
+    targetMinutes: finiteOrNull(value.targetMinutes) ?? 0,
+    completed: value.completed === true,
+  }]
+}
+
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
 function checkinRecord(value: unknown): AppState['checkins'] {
   if (!isObject(value)) return {}
   const records: AppState['checkins'] = {}
@@ -42,9 +61,12 @@ function checkinRecord(value: unknown): AppState['checkins'] {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !isObject(checkin)) continue
     const record: Checkin = {
       date,
-      weight: typeof checkin.weight === 'number' && Number.isFinite(checkin.weight) ? checkin.weight : null,
+      weight: finiteOrNull(checkin.weight),
       mood: String(checkin.mood || '3'),
       notes: typeof checkin.notes === 'string' ? checkin.notes : '',
+      // Added after v1 shipped, so older documents simply have no reading.
+      systolic: finiteOrNull(checkin.systolic),
+      diastolic: finiteOrNull(checkin.diastolic),
     }
     records[date] = record
   }
@@ -63,7 +85,7 @@ export function normalizeState(value: unknown, today = toDateKey()): AppState {
   return {
     ...fallback,
     settings: isObject(settings) && isWeightUnit(settings.weightUnit)
-      ? { weightUnit: settings.weightUnit }
+      ? { weightUnit: settings.weightUnit, notifyOnTarget: settings.notifyOnTarget === true }
       : fallback.settings,
     fastingPlan: isObject(fastingPlan) && isTime(fastingPlan.start) && isTime(fastingPlan.end)
       ? { start: fastingPlan.start, end: fastingPlan.end }
@@ -74,10 +96,8 @@ export function normalizeState(value: unknown, today = toDateKey()): AppState {
       : fallback.habits,
     completions: completionRecord(value.completions),
     checkins: checkinRecord(value.checkins),
-    fastingSessions: Array.isArray(fastingSessions)
-      ? fastingSessions.filter((session): session is FastingSession => isObject(session) && typeof session.startAt === 'string' && typeof session.endAt === 'string')
-      : [],
-    activeFast: isObject(activeFast) && typeof activeFast.startAt === 'string'
+    fastingSessions: Array.isArray(fastingSessions) ? fastingSessions.flatMap(sessionRecord) : [],
+    activeFast: isObject(activeFast) && isInstant(activeFast.startAt)
       ? { startAt: activeFast.startAt }
       : null,
   }

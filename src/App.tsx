@@ -1,12 +1,17 @@
-import type { AppState, FastingSession } from './types'
+import type { AppState } from './types'
 import { useEffect, useMemo, useState } from 'react'
 import DailyCheckin from './components/DailyCheckin'
 import Dashboard from './components/Dashboard'
 import FastingTimer from './components/FastingTimer'
 import HabitList from './components/HabitList'
-import { toDateKey } from './utils/dates'
+import FastingHistory from './components/FastingHistory'
+import HabitHistory from './components/HabitHistory'
+import ImportData from './components/ImportData'
+import { toggleCompletion } from './utils/history'
+import { buildSession, changeSession } from './utils/sessions'
+import { useTargetNotification } from './utils/useTargetNotification'
 import { dismissRecovery, exportState, readState, saveState } from './utils/storage'
-import { getFastResult } from './utils/streaks'
+import { getTargetMinutes } from './utils/streaks'
 import { useToday } from './utils/useToday'
 
 function makeId() {
@@ -26,17 +31,15 @@ export default function App() {
     if (canSave) setStorageError(!saveState(state))
   }, [state, canSave])
 
+  const targetMinutes = getTargetMinutes(state.fastingPlan)
+  useTargetNotification(state.activeFast?.startAt, targetMinutes, state.settings.notifyOnTarget)
+
   function update(updater: (current: AppState) => AppState) {
     setState(updater)
   }
 
   function toggleHabit(id: string, date = today) {
-    update((current) => {
-      const ids = new Set(current.completions[date] || [])
-      if (ids.has(id)) ids.delete(id)
-      else ids.add(id)
-      return { ...current, completions: { ...current.completions, [date]: [...ids] } }
-    })
+    update((current) => toggleCompletion(current, id, date))
   }
 
   function stopFast() {
@@ -44,15 +47,8 @@ export default function App() {
     update((current) => {
       if (!current.activeFast) return current
       // Compare actual timestamps so overnight fasts and page refreshes remain accurate.
-      const { targetMinutes, completed } = getFastResult(current.activeFast.startAt, end, current.fastingPlan)
-      const endDate = toDateKey(end)
-      const session: FastingSession = { id: makeId(), startAt: current.activeFast.startAt, endAt: end.toISOString(), endDate, targetMinutes, completed }
-      let completions = current.completions
-      if (completed) {
-        const fastingHabit = current.habits.find((habit) => habit.isFasting && !habit.archivedAt)
-        if (fastingHabit) completions = { ...completions, [endDate]: [...new Set([...(completions[endDate] || []), fastingHabit.id])] }
-      }
-      return { ...current, activeFast: null, fastingSessions: [...current.fastingSessions, session], completions }
+      const session = buildSession(makeId(), new Date(current.activeFast.startAt), end, getTargetMinutes(current.fastingPlan))
+      return { ...changeSession(current, session.id, session), activeFast: null }
     })
   }
 
@@ -74,7 +70,10 @@ export default function App() {
     <div className="app-shell">
       <header className="site-header">
         <a className="brand" href="#top" aria-label="Daymark home"><span>◐</span> Daymark</a>
-        <button className="button secondary compact" onClick={downloadExport}>Export JSON</button>
+        <div className="header-actions">
+          <ImportData onImport={(next) => update(() => next)} onDownloadCurrent={downloadExport} />
+          <button className="button secondary compact" onClick={downloadExport}>Export JSON</button>
+        </div>
       </header>
       <main id="top">
         {recovery && (
@@ -94,10 +93,12 @@ export default function App() {
             <FastingTimer
               plan={state.fastingPlan}
               activeFast={state.activeFast}
-              sessions={state.fastingSessions}
               onPlanChange={(fastingPlan) => update((current) => ({ ...current, fastingPlan }))}
               onStart={() => update((current) => ({ ...current, activeFast: { startAt: new Date().toISOString() } }))}
               onStop={stopFast}
+              onAdjustStart={(startAt) => update((current) => ({ ...current, activeFast: { startAt } }))}
+              notify={state.settings.notifyOnTarget}
+              onNotifyChange={(notifyOnTarget) => update((current) => ({ ...current, settings: { ...current.settings, notifyOnTarget } }))}
             />
             <HabitList
               habits={state.habits}
@@ -109,6 +110,7 @@ export default function App() {
               onRestore={(id) => update((current) => ({ ...current, habits: current.habits.map((habit) => habit.id === id ? { ...habit, archivedAt: null } : habit) }))}
             />
           </div>
+          <div className="stack">
           <DailyCheckin
             today={today}
             checkins={state.checkins}
@@ -116,6 +118,9 @@ export default function App() {
             onUnitChange={(weightUnit) => update((current) => ({ ...current, settings: { ...current.settings, weightUnit } }))}
             onSave={(date, checkin) => update((current) => ({ ...current, checkins: { ...current.checkins, [date]: { ...checkin, date } } }))}
           />
+          <HabitHistory habits={state.habits} completions={state.completions} today={today} onToggle={toggleHabit} />
+          <FastingHistory sessions={state.fastingSessions} targetMinutes={targetMinutes} onChange={(id, next) => update((current) => changeSession(current, id, next))} />
+          </div>
         </div>
       </main>
       <footer>Private by default. Your data stays in this browser.</footer>
