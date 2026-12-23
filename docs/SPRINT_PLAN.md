@@ -43,7 +43,7 @@ Written 2026-12-23. Follows [ROADMAP.md](ROADMAP.md).
 | S1-3 | Phone check: install, offline, notification | 1 | You | Results recorded in an issue |
 | S1-4 | Account and server data deletion | 3 | Claude | A user can remove both |
 | S1-5 | Triage the Dependabot pull requests (24, 25, 26, 28) | 3 | Claude | Merged or closed with a reason |
-| S1-6 | Run end-to-end tests before deploy | 1 | Claude | A failing test blocks publishing |
+| S1-6 | Run end-to-end tests before deploy | 1 | Claude | Done: `npm run validate` gates the deploy |
 | S1-7 | Create the Project board with `scripts/setup-project.sh` | 1 | You | Board shows the backlog |
 
 **Gate:** do not put real health data in the cloud until S1-1 and S1-4 pass.

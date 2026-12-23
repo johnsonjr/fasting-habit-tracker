@@ -53,7 +53,8 @@ npm run dev
 ```
 
 ```bash
-npm test           # unit and component tests
+npm test           # unit, component and database rule tests
+npm run validate   # every check, see docs/TESTING.md
 npm run typecheck
 npm run lint
 npm run build

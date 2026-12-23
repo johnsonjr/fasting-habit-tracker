@@ -2,7 +2,15 @@ import { readFile } from 'node:fs/promises'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
+let problems: string[] = []
+
+// Every test also fails on an uncaught error or anything the Content Security Policy blocks.
+test.afterEach(() => expect(problems).toEqual([]))
+
 test.beforeEach(async ({ page }) => {
+  problems = []
+  page.on('pageerror', (error) => problems.push(error.message))
+  page.on('console', (message) => { if (message.text().includes('Content Security Policy')) problems.push(message.text()) })
   await page.clock.install({ time: new Date('2026-06-27T12:00:00') })
   await page.goto('/')
 })
