@@ -16,6 +16,17 @@ Runs every automated check and prints one PASS or FAIL table. CI runs it on each
 
 The coverage floor is set in `vite.config.ts`. Raise it as coverage grows.
 
+## SonarQube
+
+CI sends the coverage report to SonarQube Cloud once it is set up. Until then the step is skipped.
+
+1. At sonarcloud.io, sign in with GitHub and import this repository.
+2. Under Administration → Analysis Method, turn off Automatic Analysis, which cannot read coverage and conflicts with the CI scan.
+3. Check that the organization and project keys match `sonar-project.properties`.
+4. Create a token and add it in GitHub as the Actions secret `SONAR_TOKEN`.
+
+The CI job does not wait for the SonarQube quality gate. Its result appears as a separate check on the pull request.
+
 ## Manual checks
 
 Not automated. Run these before relying on a release, and note the date and result in the pull request.
