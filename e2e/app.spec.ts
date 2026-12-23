@@ -134,3 +134,18 @@ test('has no serious accessibility violations', async ({ page }) => {
   await expect(page.getByRole('img', { name: /Blood pressure from 122\/78 to 118\/78/ })).toBeVisible()
   await expectNoSeriousViolations(page)
 })
+
+test('an unconfigured build stays on its own origin and within its security policy', async ({ page, baseURL }) => {
+  const outside: string[] = []
+  page.on('request', (request) => { if (!request.url().startsWith(baseURL!)) outside.push(request.url()) })
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (event) => console.error(`CSP ${event.violatedDirective}`)))
+  const violations: string[] = []
+  page.on('console', (message) => { if (message.text().startsWith('CSP ')) violations.push(message.text()) })
+  await page.reload()
+  await page.getByRole('button', { name: 'Start fasting' }).click()
+
+  await expect(page.getByText('Cloud backup')).toHaveCount(0)
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveCount(1)
+  expect(outside).toEqual([])
+  expect(violations).toEqual([])
+})
