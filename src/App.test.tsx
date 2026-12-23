@@ -120,4 +120,21 @@ describe('App', () => {
     expect(shown).toHaveBeenCalledTimes(1)
     vi.unstubAllGlobals()
   })
+
+  it('saves an edited start time only once editing is finished and plausible', () => {
+    vi.useFakeTimers({ now: new Date(2026, 5, 27, 12, 0) })
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Start fasting' }))
+    const input = screen.getByLabelText('Started at')
+    const original = stored().activeFast.startAt
+
+    fireEvent.change(input, { target: { value: '0002-06-27T08:00' } })
+    expect(stored().activeFast.startAt).toBe(original)
+    fireEvent.blur(input)
+    expect(input).toHaveValue('2026-06-27T12:00')
+
+    fireEvent.change(input, { target: { value: '2026-06-27T08:00' } })
+    fireEvent.blur(input)
+    expect(stored().activeFast.startAt).toBe(new Date(2026, 5, 27, 8, 0).toISOString())
+  })
 })

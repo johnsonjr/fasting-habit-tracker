@@ -5,6 +5,7 @@ import { formatDuration } from '../utils/duration'
 import { toLocalInput } from '../utils/sessions'
 
 const PRESETS = [16, 18, 20]
+const MAX_FAST_MS = 14 * 24 * 60 * 60 * 1000
 
 function addHours(time: string, hours: number) {
   const [hour = 0, minute = 0] = time.split(':').map(Number)
@@ -72,9 +73,12 @@ export default function FastingTimer({ plan, activeFast, onPlanChange, onStart, 
       <div className="progress-track"><span style={{ width: `${activeFast ? progress : 0}%` }} /></div>
       <button className={`button full ${activeFast ? 'stop' : ''}`} onClick={activeFast ? onStop : onStart}>{activeFast ? 'End fast' : 'Start fasting'}</button>
       {activeFast && (
-        <label className="adjust-start">Started at<input type="datetime-local" value={toLocalInput(activeFast.startAt)} max={toLocalInput(new Date(now).toISOString())} onChange={(event) => {
-          const start = new Date(event.target.value)
-          if (!Number.isNaN(start.getTime()) && start.getTime() <= Date.now()) onAdjustStart(start.toISOString())
+        // Uncontrolled and saved on blur: a half-typed year must not be stored or reset the field.
+        <label className="adjust-start">Started at<input key={activeFast.startAt} type="datetime-local" defaultValue={toLocalInput(activeFast.startAt)} onBlur={(event) => {
+          const start = new Date(event.target.value).getTime()
+          const age = Date.now() - start
+          if (event.target.value !== toLocalInput(activeFast.startAt) && age >= 0 && age <= MAX_FAST_MS) onAdjustStart(new Date(start).toISOString())
+          else event.target.value = toLocalInput(activeFast.startAt)
         }} /></label>
       )}
       {supportsNotifications && (

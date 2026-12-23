@@ -17,6 +17,18 @@ describe('parseImport', () => {
     expect(parseImport(text).ok).toBe(false)
   })
 
+  it('drops sessions without real timestamps and fills derivable fields', () => {
+    const result = parseImport(JSON.stringify({
+      version: 1,
+      habits: [],
+      fastingSessions: [{ startAt: 'x', endAt: 'y' }, { startAt: '2026-06-26T20:00:00', endAt: '2026-06-27T12:00:00' }],
+      activeFast: { startAt: 'soon' },
+    }))
+    expect(result.ok && result.state.fastingSessions).toMatchObject([{ endDate: '2026-06-27', targetMinutes: 0, completed: false }])
+    expect(result.ok && result.state.activeFast).toBeNull()
+    expect(result.ok && result.summary.skipped).toBe(1)
+  })
+
   it('reports records it will skip', () => {
     const result = parseImport(JSON.stringify({ version: 1, habits: [{ id: 'a', name: 'A' }, { nope: true }] }))
     expect(result.ok && result.summary.skipped).toBe(1)

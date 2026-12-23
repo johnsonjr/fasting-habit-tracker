@@ -35,6 +35,21 @@ function completionRecord(value: unknown): AppState['completions'] {
   return Object.fromEntries(Object.entries(value).filter(([date, ids]) => /^\d{4}-\d{2}-\d{2}$/.test(date) && Array.isArray(ids)).map(([date, ids]) => [date, (ids as unknown[]).filter((id): id is string => typeof id === 'string')]))
 }
 
+const isInstant = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value))
+
+// Fills fields that can be derived; a record without two real timestamps is dropped.
+function sessionRecord(value: unknown): FastingSession[] {
+  if (!isObject(value) || !isInstant(value.startAt) || !isInstant(value.endAt)) return []
+  return [{
+    id: typeof value.id === 'string' ? value.id : `${value.startAt}/${value.endAt}`,
+    startAt: value.startAt,
+    endAt: value.endAt,
+    endDate: typeof value.endDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.endDate) ? value.endDate : toDateKey(value.endAt),
+    targetMinutes: finiteOrNull(value.targetMinutes) ?? 0,
+    completed: value.completed === true,
+  }]
+}
+
 function finiteOrNull(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
@@ -81,10 +96,8 @@ export function normalizeState(value: unknown, today = toDateKey()): AppState {
       : fallback.habits,
     completions: completionRecord(value.completions),
     checkins: checkinRecord(value.checkins),
-    fastingSessions: Array.isArray(fastingSessions)
-      ? fastingSessions.filter((session): session is FastingSession => isObject(session) && typeof session.startAt === 'string' && typeof session.endAt === 'string')
-      : [],
-    activeFast: isObject(activeFast) && typeof activeFast.startAt === 'string'
+    fastingSessions: Array.isArray(fastingSessions) ? fastingSessions.flatMap(sessionRecord) : [],
+    activeFast: isObject(activeFast) && isInstant(activeFast.startAt)
       ? { startAt: activeFast.startAt }
       : null,
   }
