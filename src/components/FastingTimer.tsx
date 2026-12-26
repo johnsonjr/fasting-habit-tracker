@@ -20,10 +20,12 @@ interface Props {
   onStop: () => void
   onAdjustStart: (startAt: string) => void
   notify: boolean
+  // The last fast was too short to save.
+  discarded: boolean
   onNotifyChange: (enabled: boolean) => void
 }
 
-export default function FastingTimer({ plan, activeFast, onPlanChange, onStart, onStop, onAdjustStart, notify, onNotifyChange }: Props) {
+export default function FastingTimer({ plan, activeFast, onPlanChange, onStart, onStop, onAdjustStart, notify, onNotifyChange, discarded }: Props) {
   const [blocked, setBlocked] = useState(false)
   const supportsNotifications = typeof Notification !== 'undefined'
 
@@ -72,6 +74,7 @@ export default function FastingTimer({ plan, activeFast, onPlanChange, onStart, 
       </div>
       <div className="progress-track"><span style={{ width: `${activeFast ? progress : 0}%` }} /></div>
       <button className={`button full ${activeFast ? 'stop' : ''}`} onClick={activeFast ? onStop : onStart}>{activeFast ? 'End fast' : 'Start fasting'}</button>
+      <p className="muted small" role="status">{discarded && !activeFast && 'That fast lasted under a minute, so it was not saved.'}</p>
       {activeFast && (
         // Uncontrolled and saved on blur: a half-typed year must not be stored or reset the field.
         <label className="adjust-start">Started at<input key={activeFast.startAt} type="datetime-local" defaultValue={toLocalInput(activeFast.startAt)} onBlur={(event) => {

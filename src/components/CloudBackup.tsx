@@ -225,7 +225,7 @@ export default function CloudBackup({ state, blocked, onRestore, onDownloadCurre
       {error && <p className="field-error" role="alert">{error}</p>}
       <p role="status">{message}</p>
       {preview && (
-        <ImportPreview title="Restore backup" summary={preview.summary} onDownloadCurrent={onDownloadCurrent}
+        <ImportPreview inline title="Restore backup" summary={preview.summary} onDownloadCurrent={onDownloadCurrent}
           onConfirm={() => confirmRestore(preview)} onCancel={() => setPreview(null)} />
       )}
     </section>

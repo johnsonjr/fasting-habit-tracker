@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { ImportSummary } from '../utils/importData'
 import { formatDate } from '../utils/dates'
 
@@ -7,14 +8,20 @@ interface Props {
   onConfirm: () => void
   onCancel: () => void
   onDownloadCurrent: () => void
+  // Show in the page, next to what opened it, instead of floating under the header.
+  inline?: boolean
 }
 
 const day = (key: string) => formatDate(key, { year: 'numeric', month: 'short', day: 'numeric' })
 
 // What is about to replace the data in the app, with a way out.
-export default function ImportPreview({ title, summary, onConfirm, onCancel, onDownloadCurrent }: Props) {
+export default function ImportPreview({ title, summary, onConfirm, onCancel, onDownloadCurrent, inline = false }: Props) {
+  const panel = useRef<HTMLDivElement>(null)
+  // Focusing also scrolls the panel into view.
+  useEffect(() => { if (inline) panel.current?.focus() }, [inline])
+
   return (
-    <div className="import-panel card" role="dialog" aria-labelledby="import-heading">
+    <div ref={panel} tabIndex={-1} className={`import-panel card${inline ? ' inline' : ''}`} role="dialog" aria-labelledby="import-heading">
       <h2 id="import-heading">{title}</h2>
       <p>{summary.habits} habits, {summary.checkins} check-ins, {summary.fasts} fasts
         {summary.firstDay && summary.lastDay && `, ${day(summary.firstDay)} to ${day(summary.lastDay)}`}.</p>

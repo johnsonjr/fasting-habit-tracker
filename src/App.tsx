@@ -30,6 +30,7 @@ export default function App() {
   const [recovery, setRecovery] = useState(loaded.recovery)
   const canSave = !loaded.recovery || loaded.recovery.backedUp
   const [storageError, setStorageError] = useState(false)
+  const [shortFast, setShortFast] = useState(false)
   const today = useToday()
   const completedIds = useMemo(() => new Set(state.completions[today] || []), [state.completions, today])
 
@@ -50,6 +51,12 @@ export default function App() {
 
   function stopFast() {
     const end = new Date()
+    // Ending within a minute is a mis-tap, not a fast worth keeping.
+    if (state.activeFast && end.getTime() - new Date(state.activeFast.startAt).getTime() < 60000) {
+      setShortFast(true)
+      update((current) => ({ ...current, activeFast: null }))
+      return
+    }
     update((current) => {
       if (!current.activeFast) return current
       // Compare actual timestamps so overnight fasts and page refreshes remain accurate.
@@ -101,7 +108,8 @@ export default function App() {
               plan={state.fastingPlan}
               activeFast={state.activeFast}
               onPlanChange={(fastingPlan) => update((current) => ({ ...current, fastingPlan }))}
-              onStart={() => update((current) => ({ ...current, activeFast: { startAt: new Date().toISOString() } }))}
+              discarded={shortFast}
+              onStart={() => { setShortFast(false); update((current) => ({ ...current, activeFast: { startAt: new Date().toISOString() } })) }}
               onStop={stopFast}
               onAdjustStart={(startAt) => update((current) => ({ ...current, activeFast: { startAt } }))}
               notify={state.settings.notifyOnTarget}
