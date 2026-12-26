@@ -108,6 +108,12 @@ textarea { resize: vertical; }
 .import-panel { position: fixed; z-index: 10; top: 4.5rem; right: 1rem; width: min(26rem, calc(100vw - 2rem)); background: #fff; box-shadow: 0 16px 50px rgba(29, 43, 37, .25); display: grid; gap: .75rem; }
 .import-panel h2 { font-family: Georgia, serif; font-size: 1.4rem; }
 .panel-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.cloud-card { margin-top: .9rem; display: grid; gap: .75rem; max-width: 40rem; }
+.cloud-card h2 { font-family: Georgia, serif; font-size: 1.75rem; font-weight: 500; letter-spacing: -.03em; }
+.cloud-card .inline-form { flex-wrap: wrap; }
+.cloud-card .inline-form input { flex: 1 1 14rem; width: auto; }
+.cloud-form { display: grid; gap: .75rem; }
+.cloud-form label { display: grid; gap: .35rem; color: #58645e; font-size: .75rem; font-weight: 700; }
 .field-error { color: #8b342b; font-size: .8rem; }
 .preset-row { display: flex; gap: .5rem; margin-top: 1.25rem; }
 .preset { padding: .4rem .8rem; border: 1px solid #d4dbd4; border-radius: 999px; font-size: .75rem; font-weight: 800; color: #315d4c; }
@@ -122,6 +128,8 @@ textarea { resize: vertical; }
 .heatmap-day { display: block; width: 100%; aspect-ratio: 1; min-width: 24px; border-radius: 4px; background: #e4e9e3; color: #fff; font-size: .7rem; }
 .heatmap-day.done { background: #315d4c; }
 .heatmap-day.empty { background: transparent; }
+.insight-list { list-style: none; margin: .8rem 0; display: grid; gap: .6rem; }
+.insight-list li { padding-top: .6rem; border-top: 1px solid #e5e8e2; }
 .session-list { list-style: none; margin-top: .8rem; }
 .session-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .45rem 0; border-top: 1px solid #e5e8e2; font-size: .8rem; }
 .session-row > span:last-child { white-space: nowrap; }

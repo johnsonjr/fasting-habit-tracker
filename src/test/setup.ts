@@ -8,4 +8,5 @@ class MemoryStorage {
   clear() { this.data.clear() }
 }
 
-Object.defineProperty(window, 'localStorage', { value: new MemoryStorage(), configurable: true })
+// Build tests run in Node, where there is no window.
+if (typeof window !== 'undefined') Object.defineProperty(window, 'localStorage', { value: new MemoryStorage(), configurable: true })

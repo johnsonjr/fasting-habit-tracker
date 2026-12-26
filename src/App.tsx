@@ -1,5 +1,5 @@
 import type { AppState } from './types'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import DailyCheckin from './components/DailyCheckin'
 import Dashboard from './components/Dashboard'
 import FastingTimer from './components/FastingTimer'
@@ -7,12 +7,18 @@ import HabitList from './components/HabitList'
 import FastingHistory from './components/FastingHistory'
 import HabitHistory from './components/HabitHistory'
 import ImportData from './components/ImportData'
+import Insights from './components/Insights'
 import { toggleCompletion } from './utils/history'
 import { buildSession, changeSession } from './utils/sessions'
 import { useTargetNotification } from './utils/useTargetNotification'
 import { dismissRecovery, exportState, readState, saveState } from './utils/storage'
 import { getTargetMinutes } from './utils/streaks'
 import { useToday } from './utils/useToday'
+
+// Written out here so that an unconfigured build drops the import, and the library with it.
+const CloudBackup = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+  ? lazy(() => import('./components/CloudBackup'))
+  : null
 
 function makeId() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`
@@ -88,6 +94,7 @@ export default function App() {
         {storageError && <div className="error-banner" role="alert">Changes could not be saved. Your browser storage may be full or unavailable.</div>}
         <div className="hero"><p className="eyebrow">Small choices, clear progress</p><h1>Build a healthier rhythm.</h1><p>Track the habits that matter without turning your day into a spreadsheet.</p></div>
         <Dashboard state={state} today={today} />
+        <Insights state={state} today={today} />
         <div className="main-grid">
           <div className="stack">
             <FastingTimer
@@ -122,8 +129,13 @@ export default function App() {
           <FastingHistory sessions={state.fastingSessions} targetMinutes={targetMinutes} onChange={(id, next) => update((current) => changeSession(current, id, next))} />
           </div>
         </div>
+        {CloudBackup && (
+          <Suspense fallback={null}>
+            <CloudBackup state={state} blocked={recovery !== null} onRestore={(next) => update(() => next)} onDownloadCurrent={downloadExport} />
+          </Suspense>
+        )}
       </main>
-      <footer>Private by default. Your data stays in this browser.</footer>
+      <footer>Private by default. Your data stays in this browser{CloudBackup && ' unless you back it up'}.</footer>
     </div>
   )
 }

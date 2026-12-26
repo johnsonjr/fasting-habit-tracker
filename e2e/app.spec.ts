@@ -2,7 +2,15 @@ import { readFile } from 'node:fs/promises'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
+let problems: string[] = []
+
+// Every test also fails on an uncaught error or anything the Content Security Policy blocks.
+test.afterEach(() => expect(problems).toEqual([]))
+
 test.beforeEach(async ({ page }) => {
+  problems = []
+  page.on('pageerror', (error) => problems.push(error.message))
+  page.on('console', (message) => { if (message.text().includes('Content Security Policy')) problems.push(message.text()) })
   await page.clock.install({ time: new Date('2026-06-27T12:00:00') })
   await page.goto('/')
 })
@@ -103,6 +111,19 @@ test('a forgotten fast can be added and deleted', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Complete Complete fasting window' })).toBeVisible()
 })
 
+test('weekly insights appear once there is enough history', async ({ page }) => {
+  await expect(page.getByText('Keep logging.')).toBeVisible()
+  await page.evaluate(() => {
+    const habits = [{ id: 'a', name: 'Walk', createdAt: '2026-06-01', archivedAt: null, isFasting: false }]
+    window.localStorage.setItem('fasting-habit-tracker:v1', JSON.stringify({ version: 1, habits, completions: { '2026-06-26': ['a'], '2026-06-25': ['a'] } }))
+  })
+  await page.reload()
+
+  await expect(page.getByText('up from 0% the week before')).toBeVisible()
+  await expect(page.getByText('do not show that one thing causes another')).toBeVisible()
+  await expectNoSeriousViolations(page)
+})
+
 test('has no serious accessibility violations', async ({ page }) => {
   await expectNoSeriousViolations(page)
 
@@ -120,4 +141,19 @@ test('has no serious accessibility violations', async ({ page }) => {
   }
   await expect(page.getByRole('img', { name: /Blood pressure from 122\/78 to 118\/78/ })).toBeVisible()
   await expectNoSeriousViolations(page)
+})
+
+test('an unconfigured build stays on its own origin and within its security policy', async ({ page, baseURL }) => {
+  const outside: string[] = []
+  page.on('request', (request) => { if (!request.url().startsWith(baseURL!)) outside.push(request.url()) })
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (event) => console.error(`CSP ${event.violatedDirective}`)))
+  const violations: string[] = []
+  page.on('console', (message) => { if (message.text().startsWith('CSP ')) violations.push(message.text()) })
+  await page.reload()
+  await page.getByRole('button', { name: 'Start fasting' }).click()
+
+  await expect(page.getByText('Cloud backup')).toHaveCount(0)
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveCount(1)
+  expect(outside).toEqual([])
+  expect(violations).toEqual([])
 })
