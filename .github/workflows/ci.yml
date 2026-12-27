@@ -55,4 +55,4 @@ jobs:
       # Skipped until the SONAR_TOKEN secret exists, and on forks, which cannot read it.
       - name: SonarQube scan
         if: env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@v8.1.0
+        uses: SonarSource/sonarqube-scan-action@v9.0.0
