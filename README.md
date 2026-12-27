@@ -89,6 +89,7 @@ Before inviting other people, read the open risks in the [design note](docs/desi
 - A window that ends earlier than it starts crosses midnight: 8 PM to 12 PM is a 16-hour target.
 - Switching lb/kg changes labels only; values are not converted.
 - The target notification works only while the app is open, including in a background tab, where it may arrive late. There is no push server.
+- A fast ended within a minute of starting is not saved.
 - Editing or deleting a successful fast also updates the fasting habit's tick for that day.
 - Adding a habit day before the habit was created moves its start date back.
 - Blood pressure readings are recorded and charted, never interpreted.

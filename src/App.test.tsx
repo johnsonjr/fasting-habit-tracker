@@ -45,6 +45,23 @@ describe('App', () => {
     expect(screen.getByText('0% of target')).toBeInTheDocument()
   })
 
+  it('does not save a fast ended within a minute', () => {
+    vi.useFakeTimers({ now: new Date(2026, 5, 27, 12, 0) })
+    render(<App />)
+    const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+    press('Start fasting')
+    vi.setSystemTime(new Date(2026, 5, 27, 12, 0, 59))
+    press('End fast')
+    expect(stored()).toMatchObject({ activeFast: null, fastingSessions: [] })
+    expect(screen.getByText(/was not saved/)).toBeInTheDocument()
+
+    press('Start fasting')
+    expect(screen.queryByText(/was not saved/)).not.toBeInTheDocument()
+    vi.setSystemTime(new Date(2026, 5, 27, 12, 2))
+    press('End fast')
+    expect(stored().fastingSessions).toHaveLength(1)
+  })
+
   it('does not count archived habits as complete', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Complete No sugar' }))

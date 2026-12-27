@@ -92,6 +92,9 @@ describe('cloud backup', () => {
     press('Restore')
     expect(await screen.findByRole('dialog', {}, { timeout: 5000 })).toHaveTextContent('5 habits')
     expect(screen.getByRole('button', { name: 'Complete No sugar' })).toBeInTheDocument()
+    // It opens inside the backup card and takes focus, so it is not missed.
+    expect(screen.getByRole('dialog')).toHaveFocus()
+    expect(screen.getByRole('region', { name: 'Cloud backup' })).toContainElement(screen.getByRole('dialog'))
     press('Replace my data')
     expect(screen.getByRole('button', { name: 'Uncheck No sugar' })).toBeInTheDocument()
     expect(stored().habits).toHaveLength(5)
