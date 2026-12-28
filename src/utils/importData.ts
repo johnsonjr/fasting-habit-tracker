@@ -33,7 +33,7 @@ export function parseImport(text: string): ImportResult {
   if (!Array.isArray(raw.habits)) return { ok: false, error: 'This is not a Daymark export: it has no habit list.' }
 
   const state = normalizeState(raw)
-  const days = [...Object.keys(state.checkins), ...Object.keys(state.completions)].sort()
+  const days = [...Object.keys(state.checkins), ...Object.keys(state.completions)].sort((a, b) => a.localeCompare(b))
   const kept = state.habits.length + Object.keys(state.checkins).length + state.fastingSessions.length
   const found = count(raw.habits) + count(raw.checkins) + count(raw.fastingSessions)
 
