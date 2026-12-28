@@ -10,7 +10,7 @@ TITLE="${TITLE:-Daymark Roadmap}"
 number=$(gh project list --owner "$OWNER" --limit 100 --format json \
   --jq ".projects[] | select(.title == \"$TITLE\") | .number" | head -n 1)
 
-if [ -z "$number" ]; then
+if [[ -z "$number" ]]; then
   number=$(gh project create --owner "$OWNER" --title "$TITLE" --format json --jq .number)
 fi
 

@@ -75,7 +75,7 @@ function moodInsights(state: AppState, today: string): Insight[] {
   }).filter((day) => day.mood >= 1 && day.mood <= 5)
 
   const fastDays = new Set(state.fastingSessions.filter((session) => session.completed).map((session) => session.endDate))
-  const firstFast = state.fastingSessions.map((session) => session.endDate).sort()[0]
+  const firstFast = state.fastingSessions.map((session) => session.endDate).sort((a, b) => a.localeCompare(b))[0]
   const tracked = firstFast ? days.filter((day) => day.date >= firstFast) : []
 
   // Today's habits are still in progress.

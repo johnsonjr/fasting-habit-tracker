@@ -21,7 +21,8 @@ const CloudBackup = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SU
   : null
 
 function makeId() {
-  return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`
+  // randomUUID needs HTTPS; getRandomValues also works on a plain-HTTP address.
+  return crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
 export default function App() {

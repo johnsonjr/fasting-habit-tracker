@@ -173,12 +173,12 @@ export default function CloudBackup({ state, blocked, onRestore, onDownloadCurre
         <>
           <form className="inline-form" onSubmit={sendLink}>
             <input type="email" required autoComplete="email" aria-label="Email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
-            <button className="button compact" disabled={busy}>Email me a sign-in link</button>
+            <button type="submit" className="button compact" disabled={busy}>Email me a sign-in link</button>
           </form>
           {sentTo && (
             <form className="inline-form" onSubmit={verifyCode}>
               <input required inputMode="numeric" autoComplete="one-time-code" aria-label="Code from the email" placeholder="Code from the email, if it shows one" value={code} onChange={(event) => setCode(event.target.value)} />
-              <button className="button secondary compact" disabled={busy}>Sign in with code</button>
+              <button type="submit" className="button secondary compact" disabled={busy}>Sign in with code</button>
             </form>
           )}
         </>
@@ -202,7 +202,7 @@ export default function CloudBackup({ state, blocked, onRestore, onDownloadCurre
             )}
             {blocked && <p>Backup is off while your saved data cannot be read. See the notice at the top.</p>}
             <div className="panel-actions">
-              <button className="button compact" disabled={busy || blocked}>Back up now</button>
+              <button type="submit" className="button compact" disabled={busy || blocked}>Back up now</button>
               <button type="button" className="button secondary compact" disabled={busy || !copy} onClick={restore}>Restore</button>
               <button type="button" className="text-button danger" disabled={busy || !copy} onClick={remove}>Delete server copy</button>
               <button type="button" className="text-button" disabled={busy} onClick={signOut}>Sign out</button>

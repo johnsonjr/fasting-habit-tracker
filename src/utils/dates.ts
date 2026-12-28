@@ -17,7 +17,9 @@ export function lastDateKeys(count: number, end = toDateKey()): string[] {
   return Array.from({ length: count }, (_, index) => addDays(end, index - count + 1))
 }
 
-export function formatDate(dateKey: string, options: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }): string {
+const SHORT_DATE: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
+
+export function formatDate(dateKey: string, options = SHORT_DATE): string {
   const [year = 0, month = 1, day = 1] = dateKey.split('-').map(Number)
   return new Intl.DateTimeFormat(undefined, options).format(new Date(year, month - 1, day))
 }

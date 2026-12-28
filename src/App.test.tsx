@@ -62,6 +62,19 @@ describe('App', () => {
     expect(stored().fastingSessions).toHaveLength(1)
   })
 
+  it('gives new habits distinct ids where randomUUID is unavailable', () => {
+    vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) })
+    render(<App />)
+    for (const name of ['Stretch', 'Journal']) {
+      fireEvent.change(screen.getByPlaceholderText('Add a daily habit'), { target: { value: name } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    }
+    const ids = stored().habits.map((habit: { id: string }) => habit.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(ids.at(-1)).toMatch(/^[0-9a-f]{32}$/)
+    vi.unstubAllGlobals()
+  })
+
   it('does not count archived habits as complete', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Complete No sugar' }))
