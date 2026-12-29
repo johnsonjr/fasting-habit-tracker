@@ -8,7 +8,7 @@ Status: partly built. Issue #21 stays open. Written 2026-12-23.
 
 **Not built:** merge sync (schema version 2, `updatedAt`, deletion markers, merge function), changing the passphrase, account deletion.
 
-**Not verified:** nothing has run against a real Supabase project. The migration and its policies were checked on a local PostgreSQL with a stand-in `auth` schema, and the app against intercepted Supabase requests.
+**Not verified:** the app has only run against intercepted Supabase requests. The migration is applied to a real project, but its policies were tested with users only on a local PostgreSQL with a stand-in `auth` schema. Issue #34 lists the remaining checks.
 
 **How the build differs from the proposal below:**
 
@@ -64,7 +64,7 @@ This needs two additions to the local schema first: an `updatedAt` on each recor
 | Script injection or a tampered deploy | Can read the passphrase and the data | Strict Content Security Policy, few dependencies; end-to-end encryption in a web app cannot fully prevent this |
 | Weak passphrase | Ciphertext can be guessed offline after a server leak | Minimum length and a plain warning |
 | The built-in email sender [only reaches organisation members](https://supabase.com/docs/guides/auth/auth-smtp) and is tightly rate limited | Others cannot sign in | Custom SMTP before inviting anyone |
-| An email link opens outside an installed iOS web app | The installed app stays signed out | Type the code from the email; needs `{{ .Token }}` in the template |
+| An email link opens outside an installed iOS web app | The installed app stays signed out | Type the code from the email; needs `{{ .Token }}` in the template, which on the Free plan needs custom SMTP first |
 | Free plan projects [pause after a week of low activity](https://supabase.com/docs/guides/platform/free-project-pausing) | Sync stops until restored by hand | Accept for a demo, or pay for the Pro plan |
 | Metadata | The server sees email, sizes and times | State it in the app |
 | Account deletion | Removing the auth user needs server-side code. Not built; the owner deletes users in the dashboard | One edge function; required before inviting others |

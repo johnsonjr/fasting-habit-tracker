@@ -18,20 +18,21 @@ The coverage floor is set in `vite.config.ts`. Raise it as coverage grows.
 
 ## SonarQube
 
-CI sends the coverage report to SonarQube Cloud once it is set up. Until then the step is skipped.
+CI sends the coverage report to [SonarQube Cloud](https://sonarqube.us/dashboard?id=johnsonjr_fasting-habit-tracker). Without the `SONAR_TOKEN` secret, as on forks, the step is skipped. To set it up again:
 
 1. At sonarqube.us (the US region, set by `sonar.region`), sign in with GitHub and import this repository.
-2. Under Administration → Analysis Method, turn off Automatic Analysis, which cannot read coverage and conflicts with the CI scan.
+2. Under Administration → Analysis Method, turn off Automatic Analysis. While it is on, the CI scan fails.
 3. Check that the organization and project keys match `sonar-project.properties`.
-4. Create a token and add it in GitHub as the Actions secret `SONAR_TOKEN`.
+4. Create a token and add it in GitHub under Settings → Secrets and variables → Actions as a **repository** secret named `SONAR_TOKEN`. CI does not see an environment secret.
 
-The CI job does not wait for the SonarQube quality gate. Its result appears as a separate check on the pull request.
+The CI job does not wait for the SonarQube quality gate, so a failed gate does not fail CI. Look at the result on the dashboard.
 
 ## Manual checks
 
-Not automated. Run these before relying on a release, and note the date and result in the pull request.
+Not automated, and not yet done. [Issue 34](https://github.com/johnsonjr/fasting-habit-tracker/issues/34) has the steps and expected results. Record the date and result here.
 
 - [ ] Install on a real phone, open offline, receive the fast-target notification
-- [ ] Sign in on the live site with the email link, and with the code in the installed app
+- [ ] Sign in on the live site with the email link
+- [ ] Sign in with the code in the installed app (needs custom SMTP on Supabase's Free plan)
 - [ ] Back up on one device and restore on another
 - [ ] With two real accounts, confirm neither can read the other's backup
